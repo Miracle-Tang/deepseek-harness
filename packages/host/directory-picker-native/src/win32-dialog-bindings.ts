@@ -37,7 +37,10 @@ interface Koffi {
 function readUtf16(koffi: Koffi, address: unknown): string {
   const bytes = Buffer.from(koffi.view(address, 32768))
   let end = 0
-  while (end + 1 < bytes.length && bytes[end] !== 0) end += 2
+  // A UTF-16 code unit is two bytes: a lone zero byte is a valid low byte of
+  // a code point like 开 (U+5F00, stored `00 5F`), so scan for the full
+  // 0x0000 terminator unit instead of a bare zero byte.
+  while (end + 1 < bytes.length && !(bytes[end] === 0 && bytes[end + 1] === 0)) end += 2
   return bytes.toString('utf16le', 0, end)
 }
 

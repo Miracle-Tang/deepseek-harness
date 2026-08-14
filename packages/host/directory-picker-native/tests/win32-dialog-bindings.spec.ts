@@ -180,6 +180,16 @@ describe('loadWin32DialogBindings over the fake COM world', () => {
     expect(world.uninitialized).toBe(1)
   })
 
+  it('keeps paths whose UTF-16 code units have a zero low byte', async () => {
+    // 开 is U+5F00, stored as `00 5F` in UTF-16LE: a bare zero-byte scan
+    // stops mid-path and returns `F:\联昌` — the 联昌开发 truncation
+    // regression where the folder picker fed realpath a nonexistent path.
+    const world = comWorld({ path: 'F:\\联昌开发' })
+    installFakeKoffi(world)
+    const bindings = await (await loadBindingsModule()).loadWin32DialogBindings()
+    expect(runFolderDialog(bindings, 'Pick', vi.fn())).toBe('F:\\联昌开发')
+  })
+
   it('maps dismissal and the S_FALSE CoInitializeEx', async () => {
     const world = comWorld({ showHr: HRESULT_CANCELLED, coInitHr: 1 })
     installFakeKoffi(world)
